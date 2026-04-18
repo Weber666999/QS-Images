@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "qs-images"
+version = "0.1.0"
+description = "Qualitätssicherungsprogramm für archivale Bildproduktion nach ISO 19264-1:2017"
+requires-python = ">=3.10"
+dependencies = [
+    "Pillow>=10.0",
+    "numpy>=1.24",
+    "scipy>=1.10",
+    "click>=8.1",
+    "pydantic>=2.0",
+    "jinja2>=3.1",
+    "piexif>=1.1",
+    "matplotlib>=3.7",
+    "rich>=13.0",
+]
+
+[project.scripts]
+qs-images = "qs_images.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+qs_images = ["report/templates/*.j2"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
