@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QS-Bericht – Archivale Bildproduktion</title>
+<style>
+  :root {
+    --gruen: #1a7f4b;
+    --gruen-hell: #d4edda;
+    --gelb: #856404;
+    --gelb-hell: #fff3cd;
+    --rot: #842029;
+    --rot-hell: #f8d7da;
+    --grau: #6c757d;
+    --grau-hell: #f8f9fa;
+    --blau: #0d6efd;
+    --rand: #dee2e6;
+    --schrift: #212529;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", Arial, sans-serif;
+    font-size: 14px;
+    color: var(--schrift);
+    background: #fff;
+    line-height: 1.5;
+  }
+  header {
+    background: #1a2a3a;
+    color: #fff;
+    padding: 20px 32px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  header h1 { font-size: 1.4rem; font-weight: 700; }
+  header .untertitel { font-size: 0.85rem; opacity: 0.75; margin-top: 2px; }
+  .container { max-width: 1280px; margin: 0 auto; padding: 24px 32px; }
+  .zusammenfassung {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+  .karte {
+    border: 1px solid var(--rand);
+    border-radius: 8px;
+    padding: 16px;
+    text-align: center;
+  }
+  .karte .wert { font-size: 2rem; font-weight: 700; }
+  .karte .label { font-size: 0.78rem; color: var(--grau); text-transform: uppercase; letter-spacing: 0.05em; }
+  .karte.bestanden { border-color: var(--gruen); background: var(--gruen-hell); color: var(--gruen); }
+  .karte.warnung   { border-color: var(--gelb);  background: var(--gelb-hell);  color: var(--gelb); }
+  .karte.fehler    { border-color: var(--rot);   background: var(--rot-hell);   color: var(--rot); }
+  .karte.gesamt    { border-color: #0d6efd; background: #e8f0ff; color: #0d4e8f; }
+
+  h2 { font-size: 1.05rem; font-weight: 600; margin-bottom: 12px; border-bottom: 2px solid var(--rand); padding-bottom: 6px; }
+  h3 { font-size: 0.95rem; font-weight: 600; }
+
+  table { width: 100%; border-collapse: collapse; margin-bottom: 24px; }
+  th { background: #1a2a3a; color: #fff; padding: 8px 10px; text-align: left; font-size: 0.82rem; font-weight: 600; }
+  td { padding: 7px 10px; border-bottom: 1px solid var(--rand); font-size: 0.85rem; vertical-align: top; }
+  tr:hover td { background: #f5f7fa; }
+  .tr-bestanden td:first-child { border-left: 3px solid var(--gruen); }
+  .tr-warnung   td:first-child { border-left: 3px solid var(--gelb); }
+  .tr-fehler    td:first-child { border-left: 3px solid var(--rot); }
+
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .badge-bestanden { background: var(--gruen-hell); color: var(--gruen); }
+  .badge-warnung   { background: var(--gelb-hell);  color: var(--gelb); }
+  .badge-fehlgeschlagen { background: var(--rot-hell); color: var(--rot); }
+  .badge-na        { background: #e9ecef; color: var(--grau); }
+
+  .details-block {
+    border: 1px solid var(--rand);
+    border-radius: 8px;
+    margin-bottom: 20px;
+    overflow: hidden;
+  }
+  .details-kopf {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    background: #f8f9fa;
+    border-bottom: 1px solid var(--rand);
+    cursor: pointer;
+    user-select: none;
+  }
+  .details-kopf:hover { background: #eef0f2; }
+  .details-kopf .dateiname { font-weight: 600; flex: 1; font-size: 0.9rem; }
+  .details-kopf .dateiinfo { font-size: 0.78rem; color: var(--grau); }
+  .details-inhalt { padding: 0 16px 16px; }
+  .details-inhalt table { margin-top: 12px; }
+
+  .fortschritt-balken {
+    height: 10px;
+    border-radius: 5px;
+    background: #e9ecef;
+    overflow: hidden;
+    margin-bottom: 20px;
+    display: flex;
+  }
+  .fortschritt-bestanden { background: var(--gruen); }
+  .fortschritt-warnung   { background: #ffc107; }
+  .fortschritt-fehler    { background: #dc3545; }
+
+  .iso-info {
+    background: #e8f0ff;
+    border: 1px solid #b6d0ff;
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin-bottom: 24px;
+    font-size: 0.85rem;
+    color: #0d4e8f;
+  }
+  .iso-info strong { display: block; margin-bottom: 4px; font-size: 0.9rem; }
+
+  footer {
+    margin-top: 48px;
+    padding: 20px 32px;
+    background: var(--grau-hell);
+    border-top: 1px solid var(--rand);
+    font-size: 0.78rem;
+    color: var(--grau);
+    text-align: center;
+  }
+
+  details > summary { list-style: none; }
+  details > summary::-webkit-details-marker { display: none; }
+  details[open] .pfeil { transform: rotate(90deg); }
+  .pfeil { display: inline-block; transition: transform 0.15s; margin-right: 6px; }
+
+  @media print {
+    details { display: block; }
+    details .details-inhalt { display: block !important; }
+    header { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .details-kopf { cursor: default; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Qualitätssicherungsbericht – Archivale Bildproduktion</h1>
+    <div class="untertitel">
+      Konformitätsprüfung nach ISO 19264-1:2017 &nbsp;|&nbsp;
+      Erstellt: {{ batch.zeitstempel.strftime('%d.%m.%Y %H:%M') }} Uhr &nbsp;|&nbsp;
+      Quelle: {{ batch.quellverzeichnis }}
+    </div>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- ISO-Stufen-Info -->
+  {% if iso_stufe %}
+  <div class="iso-info">
+    <strong>Geprüft gegen: {{ iso_stufe.bezeichnung }}</strong>
+    Mindestauflösung Text: {{ iso_stufe.min_ppi_text }} PPI &nbsp;|&nbsp;
+    Foto: {{ iso_stufe.min_ppi_foto }} PPI &nbsp;|&nbsp;
+    Feine Details: {{ iso_stufe.min_ppi_fein }} PPI &nbsp;|&nbsp;
+    Bittiefe: ≥ {{ iso_stufe.min_bittiefe_farbe }} Bit/Kanal &nbsp;|&nbsp;
+    SNR: ≥ {{ iso_stufe.min_snr_db }} dB &nbsp;|&nbsp;
+    Max. ΔE00: ≤ {{ iso_stufe.max_delta_e }} (mit Testtafel)
+  </div>
+  {% endif %}
+
+  <!-- Zusammenfassung -->
+  <h2>Zusammenfassung</h2>
+  <div class="zusammenfassung">
+    <div class="karte gesamt">
+      <div class="wert">{{ batch.gesamtdateien }}</div>
+      <div class="label">Dateien gesamt</div>
+    </div>
+    <div class="karte bestanden">
+      <div class="wert">{{ batch.bestanden }}</div>
+      <div class="label">Bestanden</div>
+    </div>
+    <div class="karte warnung">
+      <div class="wert">{{ batch.warnungen }}</div>
+      <div class="label">Warnungen</div>
+    </div>
+    <div class="karte fehler">
+      <div class="wert">{{ batch.fehlgeschlagen }}</div>
+      <div class="label">Fehlgeschlagen</div>
+    </div>
+    {% if batch.fehler > 0 %}
+    <div class="karte fehler">
+      <div class="wert">{{ batch.fehler }}</div>
+      <div class="label">Lesefehler</div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Fortschrittsbalken -->
+  {% if batch.gesamtdateien > 0 %}
+  <div class="fortschritt-balken" title="Grün: Bestanden | Gelb: Warnung | Rot: Fehlgeschlagen">
+    <div class="fortschritt-bestanden"
+         style="width: {{ (batch.bestanden / batch.gesamtdateien * 100)|round(1) }}%"></div>
+    <div class="fortschritt-warnung"
+         style="width: {{ (batch.warnungen / batch.gesamtdateien * 100)|round(1) }}%"></div>
+    <div class="fortschritt-fehler"
+         style="width: {{ (batch.fehlgeschlagen / batch.gesamtdateien * 100)|round(1) }}%"></div>
+  </div>
+  {% endif %}
+
+  <!-- Übersichtstabelle -->
+  <h2>Dateienübersicht</h2>
+  {% if batch.ergebnisse %}
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Dateiname</th>
+        <th>Format</th>
+        <th>Größe</th>
+        <th>Pixel</th>
+        <th>Bit</th>
+        <th>PPI (X)</th>
+        <th>ICC</th>
+        <th>✓</th>
+        <th>⚠</th>
+        <th>✗</th>
+        <th>Gesamtstatus</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for e in batch.ergebnisse %}
+      {% set ppi_m = e.metriken | selectattr("name", "equalto", "x_ppi") | first | default(none) %}
+      {% set icc_m = e.metriken | selectattr("name", "equalto", "icc_profil") | first | default(none) %}
+      <tr class="tr-{{ e.gesamtstatus | status_klasse }}">
+        <td>{{ loop.index }}</td>
+        <td><a href="#datei-{{ loop.index }}" style="color:inherit">{{ e.datei_info.dateiname }}</a></td>
+        <td>{{ e.datei_info.format }}</td>
+        <td>{{ e.datei_info.groesse_bytes | groesse_human }}</td>
+        <td>{{ e.datei_info.breite }}×{{ e.datei_info.hoehe }}</td>
+        <td>{{ e.datei_info.bittiefe }}</td>
+        <td>{% if ppi_m and ppi_m.wert %}{{ ppi_m.wert }}{% else %}–{% endif %}</td>
+        <td>
+          {% if icc_m %}
+            {% if icc_m.status == status_bestanden %}
+              <span style="color:var(--gruen)">✓</span>
+            {% else %}
+              <span style="color:var(--rot)">✗</span>
+            {% endif %}
+          {% else %}–{% endif %}
+        </td>
+        <td style="color:var(--gruen);font-weight:600">{{ e.bestanden }}</td>
+        <td style="color:var(--gelb);font-weight:600">{{ e.warnungen }}</td>
+        <td style="color:var(--rot);font-weight:600">{{ e.fehlgeschlagen }}</td>
+        <td>
+          <span class="badge badge-{{ e.gesamtstatus | status_klasse }}">
+            {{ e.gesamtstatus | status_symbol }} {{ e.gesamtstatus.value | capitalize }}
+          </span>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p style="color:var(--grau)">Keine Dateien analysiert.</p>
+  {% endif %}
+
+  <!-- Detailansichten -->
+  <h2>Detailanalysen</h2>
+  {% for e in batch.ergebnisse %}
+  <div class="details-block" id="datei-{{ loop.index }}">
+    <details>
+      <summary>
+        <div class="details-kopf">
+          <span class="pfeil">▶</span>
+          <span class="dateiname">{{ e.datei_info.dateiname }}</span>
+          <span class="dateiinfo">
+            {{ e.datei_info.format }} &nbsp;|&nbsp;
+            {{ e.datei_info.breite }}×{{ e.datei_info.hoehe }} px &nbsp;|&nbsp;
+            {{ e.datei_info.bittiefe }} Bit &nbsp;|&nbsp;
+            {{ e.datei_info.groesse_bytes | groesse_human }} &nbsp;|&nbsp;
+            {{ e.zeitstempel.strftime('%d.%m.%Y %H:%M') }}
+          </span>
+          <span class="badge badge-{{ e.gesamtstatus | status_klasse }}">
+            {{ e.gesamtstatus | status_symbol }} {{ e.gesamtstatus.value | capitalize }}
+          </span>
+        </div>
+      </summary>
+      <div class="details-inhalt">
+        {% if e.fehler %}
+        <div style="background:var(--rot-hell);border:1px solid #f5c6cb;border-radius:6px;padding:10px 14px;margin-top:12px;color:var(--rot);">
+          <strong>Fehler:</strong>
+          <ul style="margin:6px 0 0 18px">
+            {% for f in e.fehler %}<li>{{ f }}</li>{% endfor %}
+          </ul>
+        </div>
+        {% endif %}
+        {% if e.metriken %}
+        <table>
+          <thead>
+            <tr>
+              <th style="width:28%">Metrik</th>
+              <th style="width:16%">Wert</th>
+              <th style="width:18%">Schwellenwert</th>
+              <th style="width:12%">Status</th>
+              <th>Details</th>
+            </tr>
+          </thead>
+          <tbody>
+          {% for m in e.metriken %}
+            <tr>
+              <td>{{ m.bezeichnung }}</td>
+              <td>
+                {% if m.wert is not none %}
+                  {{ m.wert }}{% if m.einheit %}&nbsp;{{ m.einheit }}{% endif %}
+                {% else %}–{% endif %}
+              </td>
+              <td style="font-size:0.8rem;color:var(--grau)">{{ m.schwellenwert or '–' }}</td>
+              <td>
+                <span class="badge badge-{{ m.status | status_klasse }}">
+                  {{ m.status | status_symbol }} {{ m.status.value | capitalize }}
+                </span>
+              </td>
+              <td style="font-size:0.82rem;color:var(--grau)">{{ m.details }}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+        {% endif %}
+      </div>
+    </details>
+  </div>
+  {% endfor %}
+
+</div><!-- /container -->
+
+<footer>
+  QS-Images v{{ "0.1.0" }} &nbsp;|&nbsp;
+  Konformitätsprüfung nach <strong>ISO 19264-1:2017</strong>
+  (Archivierung von Kulturgut – Scannen von Kulturgut) &nbsp;|&nbsp;
+  Erstellt am {{ batch.zeitstempel.strftime('%d.%m.%Y um %H:%M') }} Uhr &nbsp;|&nbsp;
+  Hinweis: ΔE-Messung und MTF-Analyse erfordern normierte Testtafeln und sind in diesem Bericht nicht enthalten.
+</footer>
+
+</body>
+</html>
